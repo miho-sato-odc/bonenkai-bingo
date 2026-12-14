@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>忘年会ビンゴ（司会者）</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1300px;margin:0 auto}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:10px}.big .n{font-size:96px}.big .l{font-size:40px}.board div{font-size:10px}#draw{font-size:18px !important;padding:12px 16px !important;white-space:nowrap}#undo{white-space:nowrap}}
+h2{font-size:18px;margin:0 0 10px}
+.big{text-align:center}
+.big .n{font-size:150px;font-weight:700;color:var(--pink-d);line-height:1}
+.big .l{font-size:60px;margin-right:10px}
+.board{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;margin-top:14px}
+.board div{font-size:13px;text-align:center;padding:4px 0;border-radius:5px;color:#B4B2A9}
+.board .h{color:var(--pink-d);font-weight:700}
+.board .d{background:var(--pink-l);color:var(--pink-dd);font-weight:700}
+.board .cur{background:var(--pink);color:#fff}
+.row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row.wrap{flex-wrap:wrap}
+.thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--pink-l);flex:none}
+.ok{background:#EAF3DE;color:#27500A;font-size:12px;border-radius:6px;padding:2px 6px}
+.ng{background:#FCEBEB;color:#791F1F;font-size:12px;border-radius:6px;padding:2px 6px}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid #C9C6BD;max-width:170px}
+.side>.card{margin-bottom:16px}
+#qr img,#qr canvas{display:block;margin:0 auto}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<div id="demo"></div>
+<div id="gate" style="max-width:520px;margin:60px auto;text-align:center"><p class="muted">読み込んでいます…</p></div>
+<main id="app" hidden>
+  <section>
+    <div class="card big">
+      <div class="muted" id="meta"></div>
+      <p class="reach" id="reach" style="font-size:20px"></p>
+      <div id="now" style="min-height:170px;display:flex;align-items:center;justify-content:center"></div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:8px">
+        <button class="main" id="draw" style="font-size:22px;padding:14px 36px">次の番号を出す</button>
+        <button id="undo">ひとつ戻す</button>
+      </div>
+      <div class="board" id="board"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>ビンゴの方</h2>
+      <p class="muted small" style="margin:0 0 6px">ビンゴの方と景品（登録した順）は、自動で全員のスマホに表示されます。景品を変えるときは、選んで「出し直す」を押します。</p>
+      <div id="claims"></div>
+    </div>
+  </section>
+  <section class="side">
+    <div class="card">
+      <h2>参加用の QR コード</h2>
+      <div id="qr"></div>
+      <p class="small muted" id="url" style="text-align:center;word-break:break-all;margin:8px 0 0"></p>
+      <p class="small" style="text-align:center;margin:6px 0 0" id="count"></p>
+    </div>
+    <div class="card">
+      <h2>景品</h2>
+      <button id="plist" style="width:100%;margin-bottom:8px">景品の一覧を全員に見せる</button>
+      <div id="prizes"></div>
+      <div style="margin-top:12px">
+        <input id="pname" maxlength="30" placeholder="景品の名前（例：ギフト券 1万円）">
+        <p class="err" id="perr"></p>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+          <label class="small" style="flex:1"><input type="file" id="pphoto" accept="image/*" style="padding:6px"></label>
+          <button class="main" id="padd">追加</button>
+        </div>
+        <p class="muted small" style="margin:6px 0 0">写真はなくても登録できます。</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>やり直し</h2>
+      <p class="muted small" style="margin:0 0 8px">出た番号とビンゴの方を消して、最初から始めます。参加者のカードはそのままです。</p>
+      <button id="reset">ゲームをやり直す</button>
+    </div>
+  </section>
+</main>
+<div id="ov"></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script type="module">
+import { store, DEMO, judge, letterOf, el, shrinkPhoto, safePhoto, spin, confetti, prizeListNode, prizeName, announceBody, SPIN_MS } from './core.js';
+
+const $ = (id) => document.getElementById(id);
+if (DEMO) $('demo').append(el('div', { class: 'demo' }, '試し用の画面です（このブラウザの中だけで動きます）'));
+
+let db, uid, game = null, players = {}, claims = [], prizes = [];
+
+const joinUrl = new URL('./', location.href).href.split('#')[0] + (DEMO ? '?demo&p=' : '');
+
+async function becomeHost() {
+  if (DEMO) return true;
+  const key = new URLSearchParams(location.hash.slice(1)).get('k');
+  if (!key || key.length < 16) return false;
+  try { return await db.becomeHost(key); } catch (e) { return false; }
+}
+
+let rolling = false, firstGame = true;
+
+function renderNow(n, done) {
+  $('now').replaceChildren(n
+    ? el('div', { class: done ? 'n spin' : 'n', style: done ? '' : 'color:#B4B2A9' }, String(n))
+    : el('div', { class: 'muted', style: 'font-size:20px' }, '「次の番号を出す」を押すと始まります'));
+}
+
+function onGame(g) {
+  const prevCur = game && game.current;
+  game = g;
+  if (g && g.current && g.current !== prevCur && !firstGame && (g.drawn || []).length) {
+    rolling = true;
+    renderGame();
+    spin(null, g.current, (n, done) => {
+      renderNow(n, done);
+      if (done) { rolling = false; renderGame(); updateReach(); }
+    });
+  } else {
+    renderGame();
+    if (!rolling) updateReach();
+  }
+  firstGame = false;
+}
+
+// リーチの人数：司会者の画面で数えて、全員に知らせる
+function reachNames() {
+  const drawn = (game && game.drawn) || [];
+  const names = [];
+  for (const p of Object.values(players)) {
+    if (!Array.isArray(p.card)) continue;
+    const j = judge(p.card, drawn);
+    if (j.reach && !j.bingo) names.push(p.name);
+  }
+  return names;
+}
+function updateReach() {
+  if (!game || rolling) return;
+  const names = reachNames();
+  const n = names.length;
+  $('reach').textContent = (game.drawn || []).length ? 'いまリーチの方：' + n + '名' + (n ? '（' + names.join('さん、') + 'さん）' : '') : '';
+  if ((game.reach || 0) !== n) db.merge('game/main', { reach: n });
+}
+
+function renderGame() {
+  const all = (game && game.drawn) || [];
+  const drawn = rolling ? all.slice(0, -1) : all;
+  const cur = drawn[drawn.length - 1];
+  $('meta').textContent = all.length ? all.length + '回目' : 'まだ番号は出ていません';
+  if (!rolling) renderNow(cur, true);
+  const set = new Set(drawn);
+  const kids = [];
+  for (let c = 0; c < 5; c++) {
+    for (let k = 1; k <= 15; k++) {
+      const n = c * 15 + k;
+      kids.push(el('div', { class: (n === cur ? 'd cur' : set.has(n) ? 'd' : '') + ' k' + c }, String(n)));
+    }
+  }
+  $('board').replaceChildren(...kids);
+  $('draw').disabled = drawn.length >= 75;
+  renderClaims();
+}
+
+// ビンゴが届いたら、カードを確かめて、すぐ全員のスマホに名前を出す
+const claimSeen = {};
+let claimFirst = true;
+async function onClaims(list) {
+  claims = list;
+  renderClaims();
+  const round = (game && game.round) || 1;
+  const drawn = (game && game.drawn) || [];
+  for (const c of list) {
+    const key = c.id + ':' + c.at;
+    if (claimSeen[key]) continue;
+    claimSeen[key] = true;
+    if (claimFirst || (c.round || 1) !== round) continue;
+    const p = players[c.id];
+    if (!p || !judge(p.card, drawn).bingo) continue;
+    queue.push(c);
+  }
+  claimFirst = false;
+  runQueue();
+}
+
+// 同時に何人もそろったときは、6秒ずつあけて1人ずつ出す
+const queue = [];
+const assigned = new Set();
+let queueBusy = false;
+async function runQueue() {
+  if (queueBusy) return;
+  queueBusy = true;
+  while (queue.length) {
+    const c = queue.shift();
+    // 景品は、登録した順に、まだ渡していないものを自動で割り当てる
+    const z = [...prizes].sort((a, b) => (a.order || 0) - (b.order || 0))
+      .find((x) => !x.givenTo && !assigned.has(x.id));
+    const winners = [...((game && game.winners) || [])];
+    if (!winners.includes(c.name)) winners.push(c.name);
+    const given = { ...((game && game.given) || {}) };
+    if (z) { assigned.add(z.id); given[c.id] = z.id; }
+    try {
+      await db.merge('game/main', { announce: { name: c.name, prizeId: z ? z.id : null, noPrizes: !prizes.length, at: Date.now() }, winners, given });
+      if (z) await db.merge('prizes/' + z.id, { givenTo: c.id });
+    } catch (e) { /* つながらないときは、司会者が「お知らせ」で出し直せる */ }
+    showAnnounce(c.name, z || null);
+    if (queue.length) await new Promise((r) => setTimeout(r, 6000));
+  }
+  queueBusy = false;
+}
+
+function renderClaims() {
+  const round = (game && game.round) || 1;
+  const drawn = (game && game.drawn) || [];
+  const list = claims.filter((c) => (c.round || 1) === round).sort((a, b) => a.at - b.at);
+  const given = (game && game.given) || {};
+  if (!list.length) { $('claims').replaceChildren(el('p', { class: 'muted small', style: 'margin:0' }, 'まだいません')); return; }
+  $('claims').replaceChildren(...list.map((c, i) => {
+    const p = players[c.id];
+    const ok = p && judge(p.card, drawn).bingo > 0;
+    const sel = el('select', {}, el('option', { value: '' }, '景品を選ぶ'),
+      ...prizes.map((z) => {
+        const o = el('option', { value: z.id }, z.name + (z.givenTo && z.givenTo !== c.id ? '（済）' : ''));
+        if (given[c.id] === z.id) o.selected = true;
+        return o;
+      }));
+    const btn = el('button', {}, '出し直す');
+    btn.addEventListener('click', async () => {
+      if (!sel.value) { sel.focus(); return; }
+      btn.disabled = true;
+      await db.merge('game/main', { announce: { name: c.name, prizeId: sel.value, at: Date.now() }, given: { ...given, [c.id]: sel.value } });
+      showAnnounce(c.name, prizes.find((z) => z.id === sel.value));
+      await db.merge('prizes/' + sel.value, { givenTo: c.id });
+      btn.disabled = false;
+    });
+    return el('div', { class: 'row wrap' },
+      el('div', { style: 'flex:1 1 160px;min-width:0' },
+        el('div', { style: 'font-weight:700' }, (i + 1) + '. ' + c.name),
+        el('div', { class: 'small muted' }, (c.count || '?') + '回目に知らせた ', ok ? el('span', { class: 'ok' }, 'カード確認OK') : el('span', { class: 'ng' }, 'カードがそろっていません'))),
+      sel, btn);
+  }));
+}
+
+function renderPrizes() {
+  const list = [...prizes].sort((a, b) => (a.order || 0) - (b.order || 0));
+  if (!list.length) { $('prizes').replaceChildren(el('p', { class: 'muted small', style: 'margin:0' }, 'まだ登録がありません')); return; }
+  $('prizes').replaceChildren(...list.map((z, i) => {
+    const img = safePhoto(z.photo);
+    const show = el('button', {}, '紹介');
+    show.addEventListener('click', () => {
+      db.merge('game/main', { showPrize: { id: z.id, at: Date.now() } });
+      showOverlay(z);
+    });
+    const sec = el('button', { class: 'small' }, z.secret ? 'ひみつを外す' : 'ひみつにする');
+    sec.addEventListener('click', () => db.merge('prizes/' + z.id, { secret: !z.secret }));
+    const del = el('button', { class: 'small' }, '削除');
+    del.addEventListener('click', () => { if (confirm('「' + z.name + '」を削除しますか？')) db.del('prizes/' + z.id); });
+    return el('div', { class: 'row' },
+      img ? el('img', { class: 'thumb', src: img, alt: '' }) : el('div', { class: 'thumb' }),
+      el('div', { style: 'flex:1' }, (i + 1) + '. ' + z.name,
+        z.secret ? el('span', { class: 'small', style: 'color:#854F0B' }, '（ひみつ：当たったら発表）') : null,
+        z.givenTo ? el('span', { class: 'small muted' }, '（お知らせ済み）') : null),
+      show, sec, del);
+  }));
+  renderClaims();
+}
+
+let ovTimer;
+function showOverlay(z) {
+  clearTimeout(ovTimer);
+  const img = z.secret ? '' : safePhoto(z.photo);
+  const close = () => $('ov').replaceChildren();
+  $('ov').replaceChildren(el('div', { class: 'overlay', onclick: close }, el('div', { class: 'box', style: 'max-width:720px' },
+    el('div', { class: 'muted' }, '景品の紹介'),
+    img ? el('img', { src: img, alt: '', style: 'max-height:55vh' }) : null,
+    el('div', { style: 'font-size:40px;font-weight:700;color:var(--pink-dd);margin-top:12px' }, prizeName(z)))));
+  ovTimer = setTimeout(close, 9000);
+}
+
+function overlayBox(kids, ms) {
+  clearTimeout(ovTimer);
+  const close = () => $('ov').replaceChildren();
+  $('ov').replaceChildren(el('div', { class: 'overlay', onclick: close }, el('div', { class: 'box', style: 'max-width:720px' }, ...kids)));
+  ovTimer = setTimeout(close, ms);
+}
+
+function showAnnounce(name, z) {
+  overlayBox([announceBody(name, z, true, !prizes.length)], z && z.secret ? 16000 : 12000);
+  confetti();
+}
+
+function showList() {
+  if (!prizes.length) { $('perr').textContent = '先に景品を登録してください。'; return; }
+  db.merge('game/main', { showList: { at: Date.now() } });
+  overlayBox([el('div', { style: 'font-size:30px;font-weight:700;color:var(--pink-dd)' }, '今日の景品'), prizeListNode(prizes)], 20000);
+}
+
+// スタンプ：新しく届いたものを下から流す
+const stampSeen = {};
+let stampFirst = true;
+function onStamps(list) {
+  for (const s of list) {
+    if (stampSeen[s.id] === s.at) continue;
+    const isNew = !stampFirst && s.at;
+    stampSeen[s.id] = s.at;
+    if (!isNew) continue;
+    const f = el('div', { class: 'float' }, String(s.e || '').slice(0, 4), el('small', {}, String(s.name || '').slice(0, 20)));
+    f.style.left = (5 + Math.random() * 85) + 'vw';
+    document.body.append(f);
+    setTimeout(() => f.remove(), 4200);
+  }
+  stampFirst = false;
+}
+
+async function draw() {
+  const drawn = (game && game.drawn) || [];
+  const left = [];
+  for (let n = 1; n <= 75; n++) if (!drawn.includes(n)) left.push(n);
+  if (!left.length) return;
+  const n = left[Math.floor(Math.random() * left.length)];
+  $('draw').disabled = true;
+  try {
+    await db.merge('game/main', { drawn: [...drawn, n], current: n, round: (game && game.round) || 1 });
+  } finally {
+    setTimeout(() => { $('draw').disabled = false; }, 800);
+  }
+}
+
+async function undo() {
+  const drawn = ((game && game.drawn) || []).slice();
+  if (!drawn.length || !confirm('最後に出した番号「' + drawn[drawn.length - 1] + '」を取り消しますか？')) return;
+  drawn.pop();
+  await db.merge('game/main', { drawn, current: drawn.length ? drawn[drawn.length - 1] : null });
+}
+
+async function reset() {
+  if (!confirm('出た番号とビンゴの方を消して、最初からやり直しますか？')) return;
+  assigned.clear();
+  const round = ((game && game.round) || 1) + 1;
+  await db.set('game/main', { drawn: [], current: null, round, given: {} });
+  for (const z of prizes) if (z.givenTo) await db.merge('prizes/' + z.id, { givenTo: null });
+}
+
+async function addPrize() {
+  const name = $('pname').value.trim();
+  $('perr').textContent = '';
+  if (!name) { $('perr').textContent = '景品の名前を入力してください。'; return; }
+  $('padd').disabled = true;
+  try {
+    const f = $('pphoto').files[0];
+    const photo = f ? await shrinkPhoto(f) : '';
+    const id = 'p' + Date.now().toString(36);
+    await db.set('prizes/' + id, { name, photo, order: Date.now(), givenTo: null });
+    $('pname').value = '';
+    $('pphoto').value = '';
+  } catch (e) {
+    $('perr').textContent = '登録できませんでした。写真を変えるか、写真なしで試してください。';
+  } finally {
+    $('padd').disabled = false;
+  }
+}
+
+function drawQr() {
+  $('url').textContent = joinUrl;
+  if (!window.qrcode) return;
+  const q = window.qrcode(0, 'M');
+  q.addData(joinUrl);
+  q.make();
+  $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2 });
+}
+
+(async () => {
+  try {
+    db = await store();
+    uid = await db.signIn();
+    if (!(await becomeHost())) {
+      $('gate').replaceChildren(el('p', {}, 'この画面は司会者用です。'), el('p', { class: 'muted' }, '司会者用のリンクから開いてください。'));
+      return;
+    }
+    $('gate').remove();
+    $('app').hidden = false;
+    drawQr();
+    $('draw').addEventListener('click', draw);
+    $('undo').addEventListener('click', undo);
+    $('reset').addEventListener('click', reset);
+    $('padd').addEventListener('click', addPrize);
+    $('pname').addEventListener('input', () => { $('perr').textContent = ''; });
+    db.watch('game/main', onGame);
+    $('plist').addEventListener('click', showList);
+    db.watchCol('players', (l) => { players = Object.fromEntries(l.map((p) => [p.id, p])); $('count').textContent = '参加 ' + l.length + '名'; renderClaims(); updateReach(); });
+    db.watchCol('claims', onClaims);
+    db.watchCol('prizes', (l) => { prizes = l; renderPrizes(); });
+  } catch (e) {
+    $('gate').replaceChildren(el('p', { class: 'err' }, 'つながりませんでした。もう一度開いてください。'));
+  }
+})();
+</script>
+</body>
+</html>

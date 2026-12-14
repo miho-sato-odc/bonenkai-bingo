@@ -1,0 +1,39 @@
+:root{--pink:#D4537E;--pink-d:#993556;--pink-dd:#72243E;--pink-l:#FBEAF0;--ink:#2C2C2A;--sub:#5F5E5A;--line:#E3E1DA;--bg:#FAF8F5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px}
+button.main{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+input{font:inherit;width:100%;padding:12px;border:1px solid #C9C6BD;border-radius:10px;background:#fff;color:var(--ink)}
+.muted{color:var(--sub)}
+.err{color:#A32D2D;font-size:14px;margin:6px 0 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.overlay{position:fixed;inset:0;background:rgba(44,44,42,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay .box{background:#fff;border-radius:18px;padding:22px;max-width:460px;width:100%;text-align:center}
+.overlay .hit{background:var(--pink);color:#fff;border-radius:14px;padding:18px}
+.overlay img{max-width:100%;max-height:45vh;border-radius:12px;display:block;margin:12px auto 0}
+.demo{background:#FAEEDA;color:#633806;font-size:13px;padding:6px 10px;text-align:center}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.spin{animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(1.4)}to{transform:scale(1)}}
+.stamps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.stamps button{font-size:26px;padding:6px 12px;line-height:1.2}
+.float{position:fixed;bottom:-60px;font-size:44px;pointer-events:none;z-index:25;animation:rise 4s ease-out forwards}
+.float small{display:block;font-size:12px;color:var(--sub);text-align:center}
+@keyframes rise{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-85vh);opacity:0}}
+.plist{text-align:left;margin:10px 0 0;padding:0;list-style:none;max-height:60vh;overflow:auto}
+.plist li{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--line)}
+.plist img{width:56px;height:56px;object-fit:cover;border-radius:8px;margin:0}
+.plist li.last{border:3px solid #BA7517;border-radius:12px;background:#FAEEDA;margin-top:8px}
+.plist li.last .tag{background:#BA7517;color:#fff;font-size:12px;border-radius:6px;padding:2px 8px;margin-right:6px}
+.reach{text-align:center;font-size:15px;color:var(--pink-dd);margin:4px 0 0}
+/* 案A：パーティー（カラフル） */
+:root{--bg:#FFF8EC}
+.card{border-color:#FAE3B8}
+.k0{--kc:#378ADD;--kl:#B5D4F4;--kd:#042C53}
+.k1{--kc:#D85A30;--kl:#F5C4B3;--kd:#4A1B0C}
+.k2{--kc:#1D9E75;--kl:#9FE1CB;--kd:#04342C}
+.k3{--kc:#7F77DD;--kl:#CECBF6;--kd:#26215C}
+.k4{--kc:#EF9F27;--kl:#FAC775;--kd:#412402}
