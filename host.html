@@ -235,7 +235,7 @@ function renderClaims() {
     return el('div', { class: 'row wrap' },
       el('div', { style: 'flex:1 1 160px;min-width:0' },
         el('div', { style: 'font-weight:700' }, (i + 1) + '. ' + c.name),
-        el('div', { class: 'small muted' }, (c.count || '?') + '回目に知らせた ', ok ? el('span', { class: 'ok' }, 'カード確認OK') : el('span', { class: 'ng' }, 'カードがそろっていません'))),
+        ok ? '' : el('div', { class: 'small' }, el('span', { class: 'ng' }, 'カードがそろっていません'))),
       sel, btn);
   }));
 }
