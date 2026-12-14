@@ -26,6 +26,35 @@ h1{font-size:24px;text-align:center;margin:12px 0 18px}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .hist{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
 .hist .chip{min-width:38px;padding:6px 8px;border-radius:999px;background:#fff;border:2px solid var(--pink);color:var(--pink-dd);font-size:17px;font-weight:700;text-align:center}
+/* 1画面に収める（スマホの高さに合わせて大きさが変わる） */
+body.play{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.play .hero{padding:.8dvh 10px;flex:none}
+body.play .hero .ti{font-size:clamp(15px,2.8dvh,24px)}
+body.play .hero .su{display:none}
+body.play .hero::before,body.play .hero::after{top:.5dvh;font-size:clamp(11px,2dvh,18px)}
+body.play main{flex:1;min-height:0;width:100%;max-width:480px;padding:1dvh 12px 1.2dvh;display:flex;flex-direction:column;gap:1dvh;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.top .who{min-width:0}
+.top .nm{margin:0;font-size:clamp(13px,2dvh,16px);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .reach{margin:.4dvh 0 0;font-size:clamp(12px,1.9dvh,15px);font-weight:700;color:var(--pink-d)}
+body.play .now{margin:0;min-height:0;flex:none}
+.now .wait{font-size:clamp(12px,1.9dvh,15px);text-align:right;padding:2dvh 0}
+body.play .now .n{margin:0;width:clamp(58px,12dvh,118px);height:clamp(58px,12dvh,118px);font-size:clamp(24px,5.6dvh,52px);border-width:clamp(5px,1dvh,10px)}
+body.play .grid{width:min(100%,44dvh);margin:0 auto;gap:clamp(3px,.6dvh,6px);flex:none}
+body.play .grid .c{font-size:clamp(14px,3dvh,24px)}
+.act{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1dvh}
+body.play .status{margin:0;font-size:clamp(16px,3.2dvh,26px);padding:.8dvh 22px}
+body.play .act button{width:100%;font-size:clamp(16px,2.8dvh,22px);padding:1.4dvh}
+body.play .act button[hidden]{display:none}
+.cmsg{margin:0;font-size:clamp(11px,1.7dvh,14px);text-align:center}
+.cmsg:empty{display:none}
+.win{margin:0;text-align:center;font-size:clamp(11px,1.8dvh,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.win:empty{display:none}
+.histrow{display:flex;align-items:center;gap:8px;flex:none;overflow:hidden}
+.histrow .hl{font-size:clamp(11px,1.7dvh,13px);font-weight:700;white-space:nowrap;color:var(--ink)}
+body.play .hist{flex-wrap:nowrap;overflow:hidden;gap:5px;min-width:0}
+body.play .hist .chip{min-width:auto;padding:.4dvh 9px;font-size:clamp(13px,2.2dvh,17px);flex:none}
+body.play .hist .chip:first-child{background:var(--gold);border-color:#E0A800}
 </style>
 </head>
 <body>
@@ -79,21 +108,20 @@ function cardScreen() {
   nowEl = el('div', { class: 'now' });
   statusEl = el('div', { class: 'status' });
   reachEl = el('p', { class: 'reach' });
-  winEl = el("p", { class: "muted", style: "text-align:center;font-size:14px;margin:6px 0 0" });
+  winEl = el('p', { class: 'win muted' });
   histEl = el('div', { class: 'hist muted' });
-  claimMsg = el('p', { class: 'muted', style: 'text-align:center;font-size:14px;min-height:20px;margin:8px 0 0' });
-  claimBtn = el('button', { style: 'width:100%;font-size:18px;padding:14px' }, 'ビンゴ！を知らせる');
+  claimMsg = el('p', { class: 'cmsg muted' });
+  claimBtn = el('button', {}, 'ビンゴ！を知らせる');
   claimBtn.addEventListener('click', claim);
-  stampMsg = el('p', { class: 'muted', style: 'text-align:center;font-size:12px;min-height:18px;margin:6px 0 0' });
-  const stampBar = el('div', { class: 'stamps' }, ...STAMPS.map((s) => {
-    const b = el('button', { 'aria-label': 'スタンプ ' + s }, s);
-    b.addEventListener('click', () => sendStamp(s, stampBar));
-    return b;
-  }));
+  document.body.classList.add('play');
   app.replaceChildren(
-    el('p', { class: 'muted', style: 'margin:4px 0 0' }, me.name + ' さん'),
-    nowEl, reachEl, gridEl, statusEl, claimBtn, claimMsg, winEl,
-    el('p', { style: 'margin:18px 0 4px;font-size:14px;font-weight:700' }, 'これまでに出た番号'), histEl);
+    el('div', { class: 'top' },
+      el('div', { class: 'who' }, el('p', { class: 'nm' }, me.name + ' さん'), reachEl),
+      nowEl),
+    gridEl,
+    el('div', { class: 'act' }, statusEl, claimBtn, claimMsg),
+    winEl,
+    el('div', { class: 'histrow' }, el('span', { class: 'hl' }, '出た番号'), histEl));
   render();
 }
 
@@ -104,9 +132,8 @@ function shownDrawn() {
 
 function renderNow(n, done) {
   if (!nowEl) return;
-  if (n == null) { nowEl.replaceChildren(el('div', { class: 'muted', style: 'padding:30px 0' }, 'はじまるまでお待ちください')); return; }
+  if (n == null) { nowEl.replaceChildren(el('div', { class: 'wait muted' }, 'はじまるまで', el('br'), 'お待ちください')); return; }
   nowEl.replaceChildren(
-    el('div', { class: 'muted', style: 'font-size:14px' }, done ? 'いまの番号' : '番号を選んでいます…'),
     el('div', { class: done ? 'n spin' : 'n rolling' }, String(n)));
 }
 
@@ -143,7 +170,7 @@ function render() {
   }
   const w = (game && game.winners) || [];
   winEl.textContent = w.length ? "ビンゴの方：" + w.map((n) => n + " さん").join("、") : "";
-  if (drawn.length) histEl.replaceChildren(...drawn.map((n) => el('span', { class: 'chip' }, String(n)))); else histEl.textContent = 'まだありません';
+  if (drawn.length) histEl.replaceChildren(...drawn.slice().reverse().map((n) => el('span', { class: 'chip' }, String(n)))); else histEl.textContent = 'まだありません';
 }
 
 async function claim() {
