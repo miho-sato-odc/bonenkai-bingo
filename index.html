@@ -24,7 +24,8 @@ h1{font-size:24px;text-align:center;margin:12px 0 18px}
 .status:empty{display:none}
 .bigbtn{font-size:24px !important;padding:18px !important;border-radius:16px !important;box-shadow:0 5px 0 var(--pink-dd),0 8px 18px rgba(13,71,161,.4);animation:beat 1.1s ease-in-out infinite}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
-.hist{font-size:14px;line-height:1.7;word-break:break-all}
+.hist{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.hist .chip{min-width:38px;padding:6px 8px;border-radius:999px;background:#fff;border:2px solid var(--pink);color:var(--pink-dd);font-size:17px;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
@@ -142,7 +143,7 @@ function render() {
   }
   const w = (game && game.winners) || [];
   winEl.textContent = w.length ? "ビンゴの方：" + w.map((n) => n + " さん").join("、") : "";
-  histEl.textContent = drawn.length ? drawn.map((n) => String(n)).join('  ') : 'まだありません';
+  if (drawn.length) histEl.replaceChildren(...drawn.map((n) => el('span', { class: 'chip' }, String(n)))); else histEl.textContent = 'まだありません';
 }
 
 async function claim() {
