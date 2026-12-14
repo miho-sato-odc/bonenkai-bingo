@@ -30,10 +30,19 @@ input{font:inherit;width:100%;padding:12px;border:1px solid #C9C6BD;border-radiu
 .plist li.last .tag{background:#BA7517;color:#fff;font-size:12px;border-radius:6px;padding:2px 8px;margin-right:6px}
 .reach{text-align:center;font-size:15px;color:var(--pink-dd);margin:4px 0 0}
 /* 案A：パーティー（カラフル） */
-:root{--bg:#FFF8EC}
-.card{border-color:#FAE3B8}
+:root{--bg:#EEF4FF;--pink:#1565E0;--pink-d:#0D47A1;--pink-dd:#0A2F6B;--pink-l:#DCE8FF;--ink:#0B1A33;--sub:#41506B;--line:#CFDCF2;--gold:#FFC21A}
+.card{border-color:var(--line)}
 .k0{--kc:#378ADD;--kl:#B5D4F4;--kd:#042C53}
 .k1{--kc:#D85A30;--kl:#F5C4B3;--kd:#4A1B0C}
 .k2{--kc:#1D9E75;--kl:#9FE1CB;--kd:#04342C}
 .k3{--kc:#7F77DD;--kl:#CECBF6;--kd:#26215C}
 .k4{--kc:#EF9F27;--kl:#FAC775;--kd:#412402}
+/* 青のデザイン：上の帯・星の模様・ビンゴの玉 */
+body{background-color:var(--bg);background-image:radial-gradient(circle at 20% 30%,rgba(21,101,224,.10) 2px,transparent 3px),radial-gradient(circle at 70% 80%,rgba(255,194,26,.25) 2px,transparent 3px);background-size:46px 46px,62px 62px}
+.hero{background:linear-gradient(135deg,#0D47A1 0%,#1565E0 60%,#2D8CFF 100%);color:#fff;text-align:center;padding:14px 10px 16px;position:relative;overflow:hidden;box-shadow:0 3px 10px rgba(13,71,161,.25)}
+.hero .ti{font-size:24px;font-weight:900;letter-spacing:.12em;margin:0}
+.hero .ti b{color:var(--gold)}
+.hero .su{font-size:12px;letter-spacing:.3em;opacity:.9;margin:2px 0 0}
+.hero::before,.hero::after{content:"✦ ✧ ✦";position:absolute;top:8px;font-size:18px;color:var(--gold);opacity:.9;letter-spacing:6px}
+.hero::before{left:12px}.hero::after{right:12px}
+.card{box-shadow:0 4px 14px rgba(13,71,161,.10)}

@@ -9,7 +9,7 @@
 main{max-width:440px;margin:0 auto;padding:16px}
 h1{font-size:24px;text-align:center;margin:12px 0 18px}
 .now{text-align:center;margin:6px 0 10px;min-height:150px}
-.now .n{margin-top:6px;display:inline-flex;align-items:center;justify-content:center;gap:2px;width:118px;height:118px;border-radius:50%;background:var(--pink);color:#fff;font-size:52px;font-weight:700;line-height:1}
+.now .n{margin-top:6px;display:inline-flex;align-items:center;justify-content:center;gap:2px;width:122px;height:122px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 38%,#F3F7FF 39% 55%,#fff 56%);color:var(--pink-dd);border:10px solid var(--pink);box-shadow:0 6px 16px rgba(13,71,161,.3),inset 0 -6px 0 rgba(13,71,161,.08);font-size:52px;font-weight:700;line-height:1}
 .now .n .l{color:#fff;font-size:20px}
 .now .n.rolling{background:#E3E1DA;color:#5F5E5A}
 .now .n.rolling .l{color:#5F5E5A}
@@ -17,15 +17,19 @@ h1{font-size:24px;text-align:center;margin:12px 0 18px}
 .grid .h{text-align:center;font-weight:700;font-size:20px;color:#fff;background:var(--kc);border-radius:8px;padding:2px 0}
 .grid .h.k4{color:var(--kd)}
 .grid .c{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:8px}
-.grid .c.o{background:var(--pink-l);color:var(--pink-dd);border:2px solid var(--pink);border-radius:50%}
-.grid .c.new{background:var(--pink);color:#fff;border:2px solid var(--pink);border-radius:50%}
+.grid .c.o{background:var(--pink);color:#fff;border:2px solid var(--pink);border-radius:50%}
+.grid .c.new{background:var(--gold);color:var(--pink-dd);border:2px solid #E0A800;border-radius:50%;box-shadow:0 0 0 3px rgba(255,194,26,.35)}
 .grid .c.free{font-size:24px}
-.status{text-align:center;font-size:18px;font-weight:700;min-height:28px;margin:12px 0 8px;color:var(--pink-d)}
+.status{display:block;width:fit-content;margin:14px auto 10px;padding:10px 26px;border-radius:999px;background:var(--gold);color:var(--pink-dd);font-size:26px;font-weight:900;letter-spacing:.06em;box-shadow:0 4px 0 #E0A800,0 6px 16px rgba(224,168,0,.45);animation:beat 1.1s ease-in-out infinite}
+.status:empty{display:none}
+.bigbtn{font-size:24px !important;padding:18px !important;border-radius:16px !important;box-shadow:0 5px 0 var(--pink-dd),0 8px 18px rgba(13,71,161,.4);animation:beat 1.1s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .hist{font-size:14px;line-height:1.7;word-break:break-all}
 </style>
 </head>
 <body>
 <div id="demo"></div>
+<header class="hero"><p class="ti">忘年会 <b>BINGO</b></p><p class="su">2026</p></header>
 <main id="app"><p class="muted" style="text-align:center;margin-top:40px">読み込んでいます…</p></main>
 <div id="ov"></div>
 <script type="module">
@@ -122,8 +126,9 @@ function render() {
   gridEl.replaceChildren(...kids);
   const j = judge(me.card, drawn);
   const mine = claimed && claimed.round === ((game && game.round) || 1);
-  statusEl.textContent = j.bingo ? (mine ? 'ビンゴ！' : 'ビンゴ！下のボタンで知らせてください') : j.reach ? 'リーチ！あと1つ' : '';
+  statusEl.textContent = j.bingo ? 'ビンゴ！' : j.reach ? 'リーチ！あと1つ' : '';
   reachEl.textContent = !rolling && game && game.reach ? 'いまリーチの方：' + game.reach + '名' : '';
+  claimBtn.hidden = !j.bingo && !mine;
   if (mine) {
     claimBtn.disabled = true;
     claimBtn.className = '';
@@ -131,7 +136,7 @@ function render() {
     claimMsg.textContent = '司会者の画面にお名前が出ています。';
   } else {
     claimBtn.disabled = false;
-    claimBtn.className = j.bingo ? 'main' : '';
+    claimBtn.className = j.bingo ? 'main bigbtn' : '';
     claimBtn.textContent = 'ビンゴ！を知らせる';
     if (claimMsg.dataset.keep !== '1') claimMsg.textContent = '';
   }
