@@ -74,7 +74,7 @@ let rolling = false; // ルーレット中は、最新の番号の穴をまだ�
 const seen = new Set();
 
 function nameScreen() {
-  const input = el('input', { maxlength: '20', autocomplete: 'name', placeholder: '例：佐藤 美穂' });
+  const input = el('input', { maxlength: '20', autocomplete: 'name', placeholder: '例：芦田 愛菜' });
   const err = el('p', { class: 'err' });
   const btn = el('button', { class: 'main', style: 'width:100%;margin-top:16px;font-size:18px' }, 'カードを受け取る');
   input.addEventListener('input', () => { err.textContent = ''; });
